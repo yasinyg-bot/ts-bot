@@ -53,10 +53,15 @@ jobs:
 
       - name: Test yt-dlp
         run: |
-          echo "=== search test ==="
-          yt-dlp --print title "ytsearch1:Behnam Bani Dooset Daram" 2>&1 | tail -25 || true
-          echo "=== direct video test ==="
-          yt-dlp --simulate "https://www.youtube.com/watch?v=dQw4w9WgXcQ" 2>&1 | tail -25 || true
+          echo "=== login check (Watch Later) ==="
+          yt-dlp --flat-playlist --playlist-end 1 --print "LOGGED IN OK: %(title)s" "https://www.youtube.com/playlist?list=WL" 2>&1 | tail -8 || true
+          echo "=== search list ==="
+          yt-dlp --flat-playlist --print "%(id)s | %(title)s" "ytsearch5:Behnam Bani Dooset Daram" 2>&1 | tail -10 || true
+          echo "=== search then simulate ==="
+          for q in "Behnam Bani Dooset Daram" "Shadmehr Aghili" "Ebi Sooghati"; do
+            echo "--- $q"
+            yt-dlp --simulate --no-warnings "ytsearch1:$q" 2>&1 | tail -6 || true
+          done
 
       - name: Inject TS identity (optional)
         env:
