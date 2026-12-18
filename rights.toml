@@ -1,143 +1,24 @@
-"+" = [
-	# Playlist management
-	"cmd.list.play.*",
-	"cmd.list.list",
-	"cmd.play",
-	"cmd.stop",
-	"cmd.volume",
-	"cmd.next",
-	"cmd.info",
-	"cmd.previous.*",
-	"cmd.random.*",
-	"cmd.repeat.*",
-	"cmd.pause",
-	"cmd.seek",
-	"cmd.jump",
-	"cmd.xecute",
-	"cmd.search.*",
-	"cmd.param",
+
+# =====================================================
+# TS3AudioBot - ADMIN ONLY RIGHTS
+# All commands are restricted to two administrators
+# =====================================================
+
+# Admins
+[[rule]]
+groupid = []
+
+useruid = [
+    "XRNZPIcjTLICH3hEKLiBqNBmzyo=",
+    "8EQblkDRC+6LiR+lV34zafkCJ4o="
 ]
 
-# Admin rule
-[[rule]]
-    # Set your admin Group Ids here, ex: [ 13, 42 ]
-    groupid = []
-    # And/Or your admin Client Uids here
-    useruid = [
-        "XRNZPIcjTLICH3hEKLiBqNBmzyo=",
-        "a9gG+bAO5q2tXsZN9yQHDP035ak=",
-        "lYf3QHUEI9vUdjIZeIJmR52mepM="
-    ]
-    # By default treat requests from localhost as admin
-    ip = [
-        "127.0.0.1",
-        "::1"
-    ]
+ip = []
 
-    "+" = "*"
+"+" = [ "*" ]
 
-# moshtari 
-[[rule]]
-    # Set Group Ids you want to allow here, ex: [ 13, 42 ]
-    groupid = [ 6930, 2, 667, 848, 1462, 1575, 1576, 2828, 4164, 1191, 114794, 180, 188, 957, 265, 49 ]
-    # And/Or Client Uids here
-    useruid = [ "9sb70wU9WLHhFkySLjPnTMCycMM=" ]
-    # Or remove groupid and useruid to allow for everyone
 
-    "+" = [
-        "cmd.bot.come",
-        "cmd.bot.list",
-        "cmd.list.list",
-        "cmd.search.*",
-        "cmd.xecute",
-        "cmd.param",
-
-        # Playlist management
-        "cmd.list.*",
-        "cmd.play",
-        "cmd.stop",
-        "cmd.volume",
-        "cmd.next",
-        "cmd.info",
-        "cmd.previous.*",
-        "cmd.random.*",
-        "cmd.repeat.*",
-        "cmd.pause",
-        "cmd.seek",
-        "cmd.kickme",
-        "cmd.bot.commander.*",
-        "cmd.bot.name.*",
-        "cmd.bot.move.*",
-        "cmd.jump",
-        "cmd.get.*",
-        "cmd.getmy.*",
-        "cmd.getuser.*",
-        "cmd.clear",
-        "cmd.pm.channel.*",
-	]
-
-# Bot Connector
-[[rule]]
-    # Set Group Ids you want to allow here, ex: [ 13, 42 ]
-    groupid = [ 142,49 ]
-    # And/Or Client Uids here
-    useruid = [ "y3479iD3Ge3EUQsmSZ7HvS9CGnQ=", "PF+Bzii5SOwCoyM30vuykk3qTjY=", "6oM/pLRUnY1WOjbv6YtFOnaLpb8=", "poLqgQ5PxXwE0zxe2nyvnfg5uPQ="]
-    # Or remove groupid and useruid to allow for everyone
-
-    "+" = [
-        # Bot Controls
-        "cmd.bot.connect.template.*",
-        "cmd.bot.come",
-        "cmd.bot.list",
-        "cmd.list.list",
-        "cmd.search.*",
-        "cmd.xecute",
-        "cmd.param",
-
-        # Playlist management
-        "cmd.list.play",
-        "cmd.play",
-        "cmd.stop",
-        "cmd.volume",
-        "cmd.next",
-        "cmd.info",
-        "cmd.previous",
-        "cmd.random",
-        "cmd.repeat.*",
-        "cmd.pause",
-        "cmd.seek",
-        "cmd.jump",
-        "cmd.get.*",
-        "cmd.getmy.*",
-        "cmd.getuser.*",
-        "cmd.pm.channel.*",
-        "cmd.clear",
-    ]
-
-# temp ass
-[[rule]]
-    # Set Group Ids you want to allow here, ex: [ 13, 42 ]
-    groupid = [ 194,189,94840,94956,94868,94875,2940,299 ]
-    # And/Or Client Uids here
-    useruid = []
-    # Or remove groupid and useruid to allow for everyone
-
-    "+" = [
-        # Playlist management
-        "cmd.list.play.*",
-        "cmd.list.list",
-        "cmd.play",
-        "cmd.stop",
-        "cmd.volume",
-        "cmd.next",
-        "cmd.info",
-        "cmd.previous.*",
-        "cmd.random.*",
-        "cmd.repeat.*",
-        "cmd.pause",
-        "cmd.seek",
-        "cmd.jump",
-        "cmd.xecute",
-        "cmd.search.*",
-        "cmd.param",
-    ]
+# =====================================================
+# DEFAULT COMMAND PERMISSIONS
+# No other users or server groups have access
+# =====================================================
