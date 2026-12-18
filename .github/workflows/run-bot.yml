@@ -1,0 +1,85 @@
+name: TS3 YouTube Bot
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "*/30 * * * *"
+
+concurrency:
+  group: ts3-bot
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Join bot parts
+        run: |
+          cat YoutubeBot.part_* > YoutubeBot
+          chmod +x YoutubeBot
+          ls -la YoutubeBot
+
+      - name: Install ffmpeg, yt-dlp
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libssl-dev ca-certificates
+          sudo curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
+          sudo chmod a+rx /usr/local/bin/yt-dlp
+          yt-dlp --version
+
+      - name: Configure yt-dlp (cookies + JS runtime)
+        env:
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
+        run: |
+          mkdir -p ~/.config/yt-dlp
+          {
+            echo "--js-runtimes node"
+            echo "--remote-components ejs:github"
+            if [ -n "$YT_COOKIES" ]; then
+              printf '%s\n' "$YT_COOKIES" > "$HOME/yt-cookies.txt"
+              echo "--cookies $HOME/yt-cookies.txt"
+            fi
+          } > ~/.config/yt-dlp/config
+          [ -n "$YT_COOKIES" ] && echo "cookies: loaded" || echo "cookies: NOT set"
+
+      - name: Inject TS identity (optional)
+        env:
+          TS_IDENTITY: ${{ secrets.TS_IDENTITY }}
+        run: |
+          if [ -n "$TS_IDENTITY" ]; then
+            cat >> bots/default/bot.toml <<EOT
+
+          [connect.identity]
+          key = "$TS_IDENTITY"
+          offset = 0
+          level = -1
+          EOT
+            echo "identity: loaded from secret"
+          else
+            echo "identity: auto-generated"
+          fi
+
+      - name: Run bot (about 5h45m, auto-restart on crash)
+        run: |
+          export LD_LIBRARY_PATH="$PWD"
+          END=$(( $(date +%s) + 20700 ))
+          while [ "$(date +%s)" -lt "$END" ]; do
+            LEFT=$(( END - $(date +%s) ))
+            timeout "$LEFT" ./YoutubeBot --non-interactive --skip-checks --hide-banner || true
+            [ "$(date +%s)" -lt "$END" ] && { echo "bot exited early, restarting in 10s"; sleep 10; }
+          done
+
+      - name: Start next run
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run run-bot.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
