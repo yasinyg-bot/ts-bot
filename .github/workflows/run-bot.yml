@@ -51,6 +51,13 @@ jobs:
           } > ~/.config/yt-dlp/config
           [ -n "$YT_COOKIES" ] && echo "cookies: loaded" || echo "cookies: NOT set"
 
+      - name: Test yt-dlp
+        run: |
+          echo "=== search test ==="
+          yt-dlp --print title "ytsearch1:Behnam Bani Dooset Daram" 2>&1 | tail -25 || true
+          echo "=== direct video test ==="
+          yt-dlp --simulate "https://www.youtube.com/watch?v=dQw4w9WgXcQ" 2>&1 | tail -25 || true
+
       - name: Inject TS identity (optional)
         env:
           TS_IDENTITY: ${{ secrets.TS_IDENTITY }}
