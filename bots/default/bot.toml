@@ -1,39 +1,32 @@
-#Starts the instance when the TS3AudioBot is launched.
+
+# Starts the instance when the TS3AudioBot is launched.
 run = true
 
 [connect]
-#The address, ip or nickname (and port; default: 9987) of the TeamSpeak3 server
 address = "46.38.138.252:9987"
-#Default channel when connecting. Use a channel path or "/<id>".
-#Examples: "Home/Lobby", "/5", "Home/Afk \\/ Not Here".
-channel = "/آیدی_عدد_کانال"
-#Client nickname when connecting.
+channel = "Yᴀsɪɴ Rᴏᴏᴍ"
 name = "Yasin's Bot"
-#The server password. Leave empty for none.
-server_password = {  }
-#The default channel password. Leave empty for none.
-channel_password = {  }
-#Overrides the displayed version for the ts3 client. Leave empty for default.
-client_version = {  }
+
+server_password = { }
+channel_password = { pw = "9588" }
+client_version = { }
 
 [connect.identity]
-#||| DO NOT MAKE THIS KEY PUBLIC ||| The client identity. You can import a teamspeak3 identity here too.
+# Keep your existing private identity key locally.
 key = "MCkDAgbAAgEgAiAWKBH6VQnudG7i0+P7sLekRj9xpziYHg9LPVljmi0joA=="
-#The client identity offset determining the security level.
 offset = 231
 
 [commands]
-#Admins (UID)
-admin = [ "XRNZPIcjTLICH3hEKLiBqNBmzyo=" ]
+admin = [
+    "XRNZPIcjTLICH3hEKLiBqNBmzyo=",
+    "8EQblkDRC+6LiR+lV34zafkCJ4o="
+]
 
 [commands.alias]
 
 [reconnect]
 
 [audio]
-#When a new song starts the volume will be trimmed to between min and max.
-#When the current volume already is between min and max nothing will happen.
-#To completely or partially disable this feature, set min to 0 and/or max to 100.
 volume = { min = 10, max = 100 }
 
 [playlists]
