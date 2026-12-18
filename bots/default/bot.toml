@@ -3,7 +3,7 @@ run = true
 
 [connect]
 #The address, ip or nickname (and port; default: 9987) of the TeamSpeak3 server
-address = "62.220.120.120:4124"
+address = "46.38.138.252:9987"
 #Default channel when connecting. Use a channel path or "/<id>".
 #Examples: "Home/Lobby", "/5", "Home/Afk \\/ Not Here".
 channel = ""
