@@ -6,9 +6,9 @@ run = true
 address = "46.38.138.252:9987"
 #Default channel when connecting. Use a channel path or "/<id>".
 #Examples: "Home/Lobby", "/5", "Home/Afk \\/ Not Here".
-channel = ""
+channel = "/آیدی_عدد_کانال"
 #Client nickname when connecting.
-name = "XGaminG BoT"
+name = "Yasin's Bot"
 #The server password. Leave empty for none.
 server_password = {  }
 #The default channel password. Leave empty for none.
@@ -23,6 +23,8 @@ key = "MCkDAgbAAgEgAiAWKBH6VQnudG7i0+P7sLekRj9xpziYHg9LPVljmi0joA=="
 offset = 231
 
 [commands]
+#Admins (UID)
+admin = [ "XRNZPIcjTLICH3hEKLiBqNBmzyo=" ]
 
 [commands.alias]
 
@@ -32,7 +34,7 @@ offset = 231
 #When a new song starts the volume will be trimmed to between min and max.
 #When the current volume already is between min and max nothing will happen.
 #To completely or partially disable this feature, set min to 0 and/or max to 100.
-volume = {  }
+volume = { min = 10, max = 100 }
 
 [playlists]
 
