@@ -80,7 +80,27 @@ jobs:
             sleep 2
           done
           echo "PANEL URL: $URL"
+          echo "$URL" > panel_url.txt
           { echo "### Web panel"; echo "$URL"; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Send panel URL to my host
+        env:
+          PANEL_UPDATE_URL: ${{ secrets.PANEL_UPDATE_URL }}
+          PANEL_KEY: ${{ secrets.PANEL_KEY }}
+        run: |
+          if [ -z "$PANEL_UPDATE_URL" ] || [ -z "$PANEL_KEY" ]; then
+            echo "host secrets not set, skipping"
+            exit 0
+          fi
+          URL=$(cat panel_url.txt)
+          [ -z "$URL" ] && { echo "no panel url"; exit 0; }
+          for i in 1 2 3; do
+            R=$(curl -sS -m 20 -w ' [HTTP %{http_code}]' -X POST "$PANEL_UPDATE_URL" \
+              --data-urlencode "url=$URL" --data-urlencode "key=$PANEL_KEY" || true)
+            echo "host response: $R"
+            case "$R" in *"ok [HTTP 200]"*) break;; esac
+            sleep 5
+          done
 
       - name: Run bot (about 5h45m, auto-restart on crash)
         run: |
