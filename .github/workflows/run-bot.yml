@@ -68,6 +68,20 @@ jobs:
             echo "identity: auto-generated"
           fi
 
+      - name: Start web panel tunnel
+        run: |
+          curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o cloudflared
+          chmod +x cloudflared
+          setsid nohup ./cloudflared tunnel --url http://localhost:12345 --no-autoupdate > cf.log 2>&1 &
+          URL=""
+          for i in $(seq 1 30); do
+            URL=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' cf.log | head -1 || true)
+            [ -n "$URL" ] && break
+            sleep 2
+          done
+          echo "PANEL URL: $URL"
+          { echo "### Web panel"; echo "$URL"; } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Run bot (about 5h45m, auto-restart on crash)
         run: |
           export LD_LIBRARY_PATH="$PWD"
