@@ -36,35 +36,7 @@ jobs:
           sudo chmod a+rx /usr/local/bin/yt-dlp
           yt-dlp --version
 
-      - name: Start V2Ray proxy (optional)
-        env:
-          V2RAY_LINK: ${{ secrets.V2RAY_LINK }}
-        run: |
-          rm -f /tmp/proxy_on
-          if [ -z "$V2RAY_LINK" ]; then
-            echo "v2ray: secret not set, using direct connection"
-            exit 0
-          fi
-          curl -fsSL https://github.com/XTLS/Xray-core/releases/latest/download/Xray-linux-64.zip -o xray.zip
-          python3 -c "import zipfile; zipfile.ZipFile('xray.zip').extractall('xray')"
-          chmod +x xray/xray
-          if ! python3 v2ray_to_xray.py xray/config.json 2>&1 | tail -1; then :; fi
-          if [ ! -s xray/config.json ]; then
-            echo "v2ray: could not convert the link, using direct connection"
-            exit 0
-          fi
-          setsid nohup xray/xray run -config xray/config.json > xray.log 2>&1 &
-          sleep 5
-          CODE=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -x http://127.0.0.1:10809 https://www.youtube.com/generate_204 || true)
-          echo "v2ray: youtube test returned HTTP $CODE"
-          if [ "$CODE" = "204" ]; then
-            touch /tmp/proxy_on
-            echo "v2ray: working, will be used"
-          else
-            echo "v2ray: NOT working, using direct connection"
-          fi
-
-      - name: Configure yt-dlp (cookies + JS runtime + proxy)
+      - name: Configure yt-dlp (cookies + JS runtime)
         env:
           YT_COOKIES: ${{ secrets.YT_COOKIES }}
         run: |
@@ -72,21 +44,80 @@ jobs:
           {
             echo "--js-runtimes node"
             echo "--remote-components ejs:github"
-            echo "--socket-timeout 30"
-            echo "--retries 2"
             if [ -n "$YT_COOKIES" ]; then
               printf '%s\n' "$YT_COOKIES" > "$HOME/yt-cookies.txt"
               echo "--cookies $HOME/yt-cookies.txt"
             fi
-            if [ -f /tmp/proxy_on ]; then
-              echo "--proxy http://127.0.0.1:10809"
-            fi
           } > ~/.config/yt-dlp/config
           [ -n "$YT_COOKIES" ] && echo "cookies: loaded" || echo "cookies: NOT set"
-          [ -f /tmp/proxy_on ] && echo "yt-dlp: using V2Ray" || echo "yt-dlp: direct"
 
-      - name: Test yt-dlp
-        continue-on-error: true
-        timeout-minutes: 6
+      - name: Inject TS identity (optional)
+        env:
+          TS_IDENTITY: ${{ secrets.TS_IDENTITY }}
         run: |
-          stamp() { while IFS= read -r l; do echo "$(date +%T) $l"; done; }
+          if [ -n "$TS_IDENTITY" ]; then
+            cat >> bots/default/bot.toml <<EOT
+
+          [connect.identity]
+          key = "$TS_IDENTITY"
+          offset = 0
+          level = -1
+          EOT
+            echo "identity: loaded from secret"
+          else
+            echo "identity: auto-generated"
+          fi
+
+      - name: Start web panel tunnel (URL kept private)
+        run: |
+          curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o cloudflared
+          chmod +x cloudflared
+          setsid nohup ./cloudflared tunnel --url http://localhost:12345 --no-autoupdate > cf.log 2>&1 &
+          URL=""
+          for i in $(seq 1 30); do
+            URL=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' cf.log | head -1 || true)
+            [ -n "$URL" ] && break
+            sleep 2
+          done
+          if [ -n "$URL" ]; then
+            echo "::add-mask::$URL"
+            echo "$URL" > panel_url.txt
+            echo "tunnel: started (address hidden)"
+          else
+            echo "tunnel: failed to start"
+          fi
+
+      - name: Send panel URL to my host
+        env:
+          PANEL_UPDATE_URL: ${{ secrets.PANEL_UPDATE_URL }}
+          PANEL_KEY: ${{ secrets.PANEL_KEY }}
+        run: |
+          if [ -z "$PANEL_UPDATE_URL" ] || [ -z "$PANEL_KEY" ]; then
+            echo "host secrets not set, skipping"
+            exit 0
+          fi
+          [ -s panel_url.txt ] || { echo "no panel url"; exit 0; }
+          URL=$(cat panel_url.txt)
+          for i in 1 2 3; do
+            R=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' -X POST "$PANEL_UPDATE_URL" \
+              --data-urlencode "url=$URL" --data-urlencode "key=$PANEL_KEY" || true)
+            echo "host response code: $R"
+            [ "$R" = "200" ] && break
+            sleep 5
+          done
+
+      - name: Run bot (about 5h45m, auto-restart on crash)
+        run: |
+          export LD_LIBRARY_PATH="$PWD"
+          END=$(( $(date +%s) + 20700 ))
+          while [ "$(date +%s)" -lt "$END" ]; do
+            LEFT=$(( END - $(date +%s) ))
+            timeout "$LEFT" ./YoutubeBot --non-interactive --skip-checks --hide-banner || true
+            [ "$(date +%s)" -lt "$END" ] && { echo "bot exited early, restarting in 10s"; sleep 10; }
+          done
+
+      - name: Start next run
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run run-bot.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
