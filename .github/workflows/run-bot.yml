@@ -68,7 +68,7 @@ jobs:
             echo "identity: auto-generated"
           fi
 
-      - name: Start web panel tunnel
+      - name: Start web panel tunnel (URL kept private)
         run: |
           curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o cloudflared
           chmod +x cloudflared
@@ -79,9 +79,13 @@ jobs:
             [ -n "$URL" ] && break
             sleep 2
           done
-          echo "PANEL URL: $URL"
-          echo "$URL" > panel_url.txt
-          { echo "### Web panel"; echo "$URL"; } >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$URL" ]; then
+            echo "::add-mask::$URL"
+            echo "$URL" > panel_url.txt
+            echo "tunnel: started (address hidden)"
+          else
+            echo "tunnel: failed to start"
+          fi
 
       - name: Send panel URL to my host
         env:
@@ -92,13 +96,13 @@ jobs:
             echo "host secrets not set, skipping"
             exit 0
           fi
+          [ -s panel_url.txt ] || { echo "no panel url"; exit 0; }
           URL=$(cat panel_url.txt)
-          [ -z "$URL" ] && { echo "no panel url"; exit 0; }
           for i in 1 2 3; do
-            R=$(curl -sS -m 20 -w ' [HTTP %{http_code}]' -X POST "$PANEL_UPDATE_URL" \
+            R=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' -X POST "$PANEL_UPDATE_URL" \
               --data-urlencode "url=$URL" --data-urlencode "key=$PANEL_KEY" || true)
-            echo "host response: $R"
-            case "$R" in *"ok [HTTP 200]"*) break;; esac
+            echo "host response code: $R"
+            [ "$R" = "200" ] && break
             sleep 5
           done
 
