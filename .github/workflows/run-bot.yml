@@ -36,7 +36,35 @@ jobs:
           sudo chmod a+rx /usr/local/bin/yt-dlp
           yt-dlp --version
 
-      - name: Configure yt-dlp (cookies + JS runtime)
+      - name: Start V2Ray proxy (optional)
+        env:
+          V2RAY_LINK: ${{ secrets.V2RAY_LINK }}
+        run: |
+          rm -f /tmp/proxy_on
+          if [ -z "$V2RAY_LINK" ]; then
+            echo "v2ray: secret not set, using direct connection"
+            exit 0
+          fi
+          curl -fsSL https://github.com/XTLS/Xray-core/releases/latest/download/Xray-linux-64.zip -o xray.zip
+          python3 -c "import zipfile; zipfile.ZipFile('xray.zip').extractall('xray')"
+          chmod +x xray/xray
+          if ! python3 v2ray_to_xray.py xray/config.json 2>&1 | tail -1; then :; fi
+          if [ ! -s xray/config.json ]; then
+            echo "v2ray: could not convert the link, using direct connection"
+            exit 0
+          fi
+          setsid nohup xray/xray run -config xray/config.json > xray.log 2>&1 &
+          sleep 5
+          CODE=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -x http://127.0.0.1:10809 https://www.youtube.com/generate_204 || true)
+          echo "v2ray: youtube test returned HTTP $CODE"
+          if [ "$CODE" = "204" ]; then
+            touch /tmp/proxy_on
+            echo "v2ray: working, will be used"
+          else
+            echo "v2ray: NOT working, using direct connection"
+          fi
+
+      - name: Configure yt-dlp (cookies + JS runtime + proxy)
         env:
           YT_COOKIES: ${{ secrets.YT_COOKIES }}
         run: |
@@ -48,8 +76,20 @@ jobs:
               printf '%s\n' "$YT_COOKIES" > "$HOME/yt-cookies.txt"
               echo "--cookies $HOME/yt-cookies.txt"
             fi
+            if [ -f /tmp/proxy_on ]; then
+              echo "--proxy http://127.0.0.1:10809"
+            fi
           } > ~/.config/yt-dlp/config
           [ -n "$YT_COOKIES" ] && echo "cookies: loaded" || echo "cookies: NOT set"
+          [ -f /tmp/proxy_on ] && echo "yt-dlp: using V2Ray" || echo "yt-dlp: direct"
+
+      - name: Test yt-dlp
+        continue-on-error: true
+        run: |
+          echo "=== login check (Watch Later) ==="
+          yt-dlp --flat-playlist --playlist-end 1 --print "LOGGED IN OK" "https://www.youtube.com/playlist?list=WL" 2>&1 | tail -3 || true
+          echo "=== search + simulate ==="
+          yt-dlp --simulate --no-warnings "ytsearch1:Shadmehr Aghili" 2>&1 | tail -3 || true
 
       - name: Inject TS identity (optional)
         env:
@@ -109,6 +149,14 @@ jobs:
       - name: Run bot (about 5h45m, auto-restart on crash)
         run: |
           export LD_LIBRARY_PATH="$PWD"
+          if [ -f /tmp/proxy_on ]; then
+            export http_proxy=http://127.0.0.1:10809 https_proxy=http://127.0.0.1:10809
+            export HTTP_PROXY=http://127.0.0.1:10809 HTTPS_PROXY=http://127.0.0.1:10809
+            export no_proxy=127.0.0.1,localhost NO_PROXY=127.0.0.1,localhost
+            echo "bot traffic: via V2Ray"
+          else
+            echo "bot traffic: direct"
+          fi
           END=$(( $(date +%s) + 20700 ))
           while [ "$(date +%s)" -lt "$END" ]; do
             LEFT=$(( END - $(date +%s) ))
