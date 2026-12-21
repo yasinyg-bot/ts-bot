@@ -22,6 +22,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Restore saved bots / playlists
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            bots
+            playlists
+            ts3audiobot.db
+          key: bot-data-${{ github.run_id }}
+          restore-keys: |
+            bot-data-
+
+      - name: Keep repo config for the default bot
+        run: git checkout HEAD -- bots/default/bot.toml || true
+
       - name: Join bot parts
         run: |
           cat YoutubeBot.part_* > YoutubeBot
@@ -36,14 +50,45 @@ jobs:
           sudo chmod a+rx /usr/local/bin/yt-dlp
           yt-dlp --version
 
-      - name: Start V2Ray proxy (optional)
+      - name: Configure yt-dlp (cookies + JS runtime)
+        env:
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
+        run: |
+          mkdir -p ~/.config/yt-dlp
+          {
+            echo "--js-runtimes node"
+            echo "--remote-components ejs:github"
+            echo "--socket-timeout 30"
+            echo "--retries 2"
+            if [ -n "$YT_COOKIES" ]; then
+              printf '%s\n' "$YT_COOKIES" > "$HOME/yt-cookies.txt"
+              echo "--cookies $HOME/yt-cookies.txt"
+            fi
+          } > ~/.config/yt-dlp/config
+          [ -n "$YT_COOKIES" ] && echo "cookies: loaded" || echo "cookies: NOT set"
+
+      - name: Decide if V2Ray is needed (auto)
         env:
           V2RAY_LINK: ${{ secrets.V2RAY_LINK }}
+          V2RAY_MODE: ${{ vars.V2RAY_MODE }}
         run: |
+          MODE="${V2RAY_MODE:-auto}"
           rm -f /tmp/proxy_on
           if [ -z "$V2RAY_LINK" ]; then
-            echo "v2ray: secret not set, using direct connection"
+            echo "v2ray: no link set, using direct connection"
             exit 0
+          fi
+          if [ "$MODE" = "never" ]; then
+            echo "v2ray: mode=never, using direct connection"
+            exit 0
+          fi
+          if [ "$MODE" = "auto" ]; then
+            echo "v2ray: testing direct connection to YouTube first..."
+            if timeout 120 yt-dlp --simulate --no-warnings "ytsearch1:Shadmehr Aghili" > /dev/null 2>&1; then
+              echo "v2ray: direct connection works, proxy NOT needed (no data used)"
+              exit 0
+            fi
+            echo "v2ray: direct connection is blocked, trying V2Ray"
           fi
           curl -fsSL https://github.com/XTLS/Xray-core/releases/latest/download/Xray-linux-64.zip -o xray.zip
           python3 -c "import zipfile; zipfile.ZipFile('xray.zip').extractall('xray')"
@@ -59,42 +104,11 @@ jobs:
           echo "v2ray: youtube test returned HTTP $CODE"
           if [ "$CODE" = "204" ]; then
             touch /tmp/proxy_on
+            echo "--proxy http://127.0.0.1:10809" >> ~/.config/yt-dlp/config
             echo "v2ray: working, will be used"
           else
             echo "v2ray: NOT working, using direct connection"
           fi
-
-      - name: Configure yt-dlp (cookies + JS runtime + proxy)
-        env:
-          YT_COOKIES: ${{ secrets.YT_COOKIES }}
-        run: |
-          mkdir -p ~/.config/yt-dlp
-          {
-            echo "--js-runtimes node"
-            echo "--remote-components ejs:github"
-            echo "--socket-timeout 30"
-            echo "--retries 2"
-            if [ -n "$YT_COOKIES" ]; then
-              printf '%s\n' "$YT_COOKIES" > "$HOME/yt-cookies.txt"
-              echo "--cookies $HOME/yt-cookies.txt"
-            fi
-            if [ -f /tmp/proxy_on ]; then
-              echo "--proxy http://127.0.0.1:10809"
-            fi
-          } > ~/.config/yt-dlp/config
-          [ -n "$YT_COOKIES" ] && echo "cookies: loaded" || echo "cookies: NOT set"
-          [ -f /tmp/proxy_on ] && echo "yt-dlp: using V2Ray" || echo "yt-dlp: direct"
-
-      - name: Test yt-dlp
-        continue-on-error: true
-        timeout-minutes: 6
-        run: |
-          stamp() { while IFS= read -r l; do echo "$(date +%T) $l"; done; }
-          echo "=== login check (Watch Later) ==="
-          timeout 60 yt-dlp --flat-playlist --playlist-end 1 --print "LOGGED IN OK" "https://www.youtube.com/playlist?list=WL" 2>&1 | tail -3 || true
-          echo "=== search + simulate (verbose, 150s limit) ==="
-          timeout 150 yt-dlp -v --simulate "ytsearch1:Shadmehr Aghili" 2>&1 | stamp | tail -40 || true
-          echo "=== test finished ==="
 
       - name: Inject TS identity (optional)
         env:
@@ -168,6 +182,16 @@ jobs:
             timeout "$LEFT" ./YoutubeBot --non-interactive --skip-checks --hide-banner || true
             [ "$(date +%s)" -lt "$END" ] && { echo "bot exited early, restarting in 10s"; sleep 10; }
           done
+
+      - name: Save bots / playlists
+        if: ${{ always() }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            bots
+            playlists
+            ts3audiobot.db
+          key: bot-data-${{ github.run_id }}
 
       - name: Start next run
         if: ${{ !cancelled() }}
