@@ -36,6 +36,12 @@ jobs:
       - name: Keep repo config for the default bot
         run: git checkout HEAD -- bots/default/bot.toml || true
 
+      - name: Install plugin
+        run: |
+          mkdir -p plugins
+          cp YtpPlugin.dll plugins/
+          ls -la plugins
+
       - name: Join bot parts
         run: |
           cat YoutubeBot.part_* > YoutubeBot
