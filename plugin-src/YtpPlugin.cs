@@ -81,8 +81,12 @@ public class YtpPlugin : IBotPlugin
 	[AsyncMethodBuilder(typeof(TrimSafeBuilder))]
 	public async Task CommandWelcome()
 	{
+		// send all at once (order is kept), then wait for the server replies
+		var sends = new List<Task>();
 		foreach (var line in Welcome)
-			await ts.SendChannelMessage(line);
+			sends.Add(ts.SendChannelMessage(line));
+		foreach (var send in sends)
+			await send;
 	}
 
 	[Command("ytp")]
@@ -137,8 +141,10 @@ public class YtpPlugin : IBotPlugin
 			var text = "► " + (string.IsNullOrEmpty(link) ? name : "[url=" + link + "]" + name + "[/url]");
 			if (length.HasValue && length.Value > TimeSpan.Zero)
 				text += " [" + length.Value.ToString(length.Value.TotalHours >= 1 ? @"h\:mm\:ss" : @"mm\:ss") + "]";
-			await ts.SendChannelMessage(InfoHeader);
-			await ts.SendChannelMessage(text);
+			var header = ts.SendChannelMessage(InfoHeader);
+			var info = ts.SendChannelMessage(text);
+			await header;
+			await info;
 		}
 		catch (Exception ex)
 		{
