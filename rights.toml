@@ -1,25 +1,22 @@
-
-# =====================================================
-# TS3AudioBot - ADMIN ONLY RIGHTS
-# All commands are restricted to two administrators
-# =====================================================
-
-# Admins
+# Rank 66: full permission
 [[rule]]
-groupid = []
+groupid = [ 66 ]
+"+" = [ "*", "cmd.ytp" ]
 
-useruid = [
-    "XRNZPIcjTLICH3hEKLiBqNBmzyo=",
-    "lYf3QHUEI9vUdjIZeIJmR52mepM=",
-    "8EQblkDRC+6LiR+lV34zafkCJ4o="
+# Ranks 280 and 282: music commands only
+[[rule]]
+groupid = [ 280, 282 ]
+"+" = [
+    "cmd.ytp",
+    "cmd.search.from",
+    "cmd.search.play",
+    "cmd.volume",
+    "cmd.stop",
+    "cmd.pause",
+    "cmd.play",
+    "cmd.repeat",
+    "cmd.repeat.one",
+    "cmd.repeat.all",
+    "cmd.repeat.off",
+    "cmd.param",
 ]
-
-ip = []
-
-"+" = [ "*" ]
-
-
-# =====================================================
-# DEFAULT COMMAND PERMISSIONS
-# No other users or server groups have access
-# =====================================================
