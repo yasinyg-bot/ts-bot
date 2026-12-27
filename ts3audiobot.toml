@@ -21,7 +21,7 @@ run = true
 # - exact : Only when the command matches exactly.
 # - substring : The shortest command starting with the given prefix.
 # - ic3 : 'interleaved continuous character chain' A fuzzy algorithm similar to hamming distance but preferring characters at the start.
-matcher = "ic3"
+matcher = "exact"
 #Defines how the bot handles messages which are too long for a single ts3 message. Options are:
 # - split : The message will be split up into multiple messages.
 # - drop : Does not send the message.
@@ -36,7 +36,8 @@ command_complexity = 64
 [bot.commands.alias]
 bothelp = "\n[B]------------------------->[color=blue]Pʟᴀʏ Mᴜsɪᴄ[/color]<-------------------------[/b]\n[b]Bᴀʀᴀʏᴇ Pᴀᴋʜsʜ Kᴀʀᴅᴀɴ Aʜᴀɴɢ Bᴀ [Lɪɴᴋ Dᴏᴡɴʟᴏᴀᴅ] Aᴢ Dᴀsᴛᴏʀᴇ [color=red]!play[/color] Esᴛᴇғᴀᴅᴇ Kᴏɴɪᴅ !\nBᴀʀᴀʏᴇ Pᴀᴋʜsʜ Kᴀʀᴅᴀɴ Aᴢ [PʟᴀʏLɪsᴛ] AᴢBᴏᴛ Sʜᴏᴍᴀ Bᴀʏᴀᴅ Aᴠᴀʟ Aᴢ Dᴀsᴛᴏʀᴇ [color=red]!list list[/color] Esᴛᴇғᴀᴅᴇ Kᴏɴɪᴅ ! Bᴀᴅ Yᴇᴋ Kᴏᴅᴏᴍ Aᴢ PʟᴀʏLɪsᴛ Hᴀʏᴇ Dᴀᴅᴇ Sʜᴏᴅᴇ Rᴀ Eɴᴛᴇᴋʜᴀʙ Kᴀʀᴅᴇ Dᴀsᴛᴏʀᴇ [color=red]!list play[/color] [NᴀᴍᴇPʟᴀʏLɪsᴛ] Rᴀ Zᴀᴅᴇ Mᴇsᴀʟ [color=red]!list play dance[/color]\nBᴀʀᴀʏᴇ Pᴀᴋʜsʜ Kᴀʀᴅᴀɴ Aʜᴀɴɢ Aᴢ Yᴏᴜᴛᴜʙᴇ Aᴢ Dᴀsᴛᴏʀᴇ [color=red]!ytp[/color] Esᴛᴇғᴀᴅᴇ Kᴏɴɪᴅ !\nBᴀʀᴀʏᴇ Esᴛᴇғᴀᴅᴇ Aᴢ Dᴀsᴛᴏʀᴇ [color=red]!yta[/color] Sʜᴏᴍᴀ Aᴠᴀʟ Bᴀʏᴀᴅ Aᴢ Dᴀsᴛᴏʀᴇ [color=red]!ytp[/color] Esᴛᴇғᴀᴅᴇ Kᴏɴɪᴅ ! [Dᴀsᴛᴏʀᴇ [color=red]!yta[/color] Bᴀʀᴀʏᴇ Pᴀᴋʜsʜ Kᴀʀᴅᴀɴ Aʜᴀɴɢ Bᴀᴅɪ Esᴛᴇғᴀᴅᴇ Mɪsʜᴇ] ! [Va Dastore [color=red]!yt[/color] Bᴀʀᴀʏᴇ Sᴇʀᴀᴄʜ Kᴀʀᴅᴀɴ Dᴀʀ Yᴏᴜᴛᴜʙᴇ Hᴀsᴛ !]\n[B]------------------------->[color=blue]Bᴏᴛ Sᴇᴛᴛɪɴɢs[/color]<-------------------------[/b]\nBᴀʀᴀʏᴇ Iɴᴋᴇ Vᴏʟᴜᴍᴇ Bᴏᴛ Rᴏ Kᴀᴍ Kᴏɴɪᴅ Bᴀʏᴀᴅ Aᴢ Dᴀsᴛᴏʀᴇ [color=red]!volume[/color] Esᴛᴇғᴀᴅᴇ Kᴏɴɪᴅ !\nBᴀʀᴀʏᴇ Iɴᴋᴇ Aʜᴀɴɢ Sʜᴏᴍᴀ Bᴇ Aʜᴀɴɢ Bᴀᴅɪ Bᴇʀᴇ Sʜᴏᴍᴀ Bᴀʏᴀᴅ Aᴢ Dᴀsᴛᴏʀᴇ [color=red]!next[/color] Esᴛᴇғᴀᴅᴇ Kᴏɴɪᴅ !\nBᴀʀᴀʏᴇ Iɴᴋᴇ Aʜᴀɴɢ Sʜᴏᴍᴀ Qʜᴀᴛ Sʜᴇ Aᴢ Dᴀsᴛᴏʀᴇ [color=red]!stop[/color] Esᴛᴇғᴀᴅᴇ Kᴏɴɪᴅ !\nBᴀʀᴀʏᴇ Iɴᴋᴇ Sʜᴏᴍᴀ Bᴇғᴀʜᴍɪᴅ Cʜᴇ Aʜᴀɴɢɪ Dᴀʀɪᴅ Gᴏᴏsʜ Mɪᴅɪᴅ Aᴢ Dᴀsᴛᴏʀᴇ [color=red]!info[/color] Esᴛᴇғᴀᴅᴇ Kᴏɴɪᴅ !\nBᴀʀᴀʏᴇ Iɴᴋᴇ Aʜᴀɴɢ Rᴏ Qʜᴀᴛ Kᴏɴɪᴅ Aᴢ Dᴀsᴛᴏʀᴇ [color=red]!pause[/color] Va Baraye Pahksh Az Edame Az Dastore [color=red]!resume[/color] Esᴛᴇғᴀᴅᴇ Kᴏɴɪᴅ !\nBᴀʀᴀʏᴇ Iɴᴋᴇ Yᴇ Aʜᴀɴɢ Cʜᴀɴɴᴅ Bᴀʀ Tᴇᴋʀᴀʀ Sʜᴇ Aᴢ Dᴀsᴛᴏʀᴇ [color=red]!repeat one[/color] Vᴀ Bᴀʀᴀʏᴇ Iɴᴋᴇ Kᴏʟᴇ Aʜᴀɴɢ Hᴀʏᴇ Pᴀᴋʜsʜ Sʜᴀɴ Aᴢ Dᴀsᴛᴏʀᴇ [color=red]!repeat all[/color] Vᴀ Bᴀʀᴀʏᴇ Iɴᴋᴇ Aʜᴀɴɢ Hᴀ Tᴇᴋʀᴀʀ Nᴀsʜᴀɴ Aᴢ Dᴀsᴛᴏʀᴇ [color=red]!repeat off[/color] Esᴛᴇғᴀᴅᴇ Kᴏɴɪᴅ !\nBᴀʀᴀʏᴇ Iɴᴋᴇ Aʜᴀɴɢ Hᴀʏᴇ Sʜᴏᴍᴀ Bᴇsᴏʀᴀᴛ Tᴀsᴀᴅᴏғɪ Pᴀᴋʜsʜ Sʜᴀɴ Aᴢ Dᴀsᴛᴏʀᴇ [color=red]!random on[/color] Vᴀ Bᴀʀᴀʏᴇ Iɴᴋᴇ Bᴇsᴏʀᴀᴛ Tᴀsᴀᴅᴏғɪ Pᴀᴋʜsʜ Nᴀsʜᴀɴ Aᴢ Dᴀsᴛᴏʀᴇ [color=red]!random off[/color] Esᴛᴇғᴀᴅᴇ Kᴏɴɪᴅ !"
 yt = "!search from youtube (!param 0)"
-ytp = "!xecute (!search from youtube (!param 0)) (!search play 0)"
+v = "!volume (!param 0)"
+start = "!play"
 yta = "!xecute (!search from youtube (!param 0)) (!search add 0)"
 
 [bot.connect]
@@ -99,11 +100,11 @@ fill_deleted_ids = true
 
 [bot.events]
 #Called when the bot is connected.
-onconnect = "!bot commander on"
+onconnect = "!plugin load YtpPlugin.dll"
 #Called when the bot gets disconnected.
 ondisconnect = ""
 #Called when the bot does not play anything for a certain amount of time.
-onidle = "!bot commander on"
+onidle = ""
 #Specifies how long the bot has to be idle until the 'onidle' event gets fired.
 #You can specify the time in the ISO-8601 format "PT30S" or like: 15s, 1h, 3m30s
 idletime = "1m"
@@ -113,12 +114,12 @@ onalone = ""
 #You can specify the time in the ISO-8601 format "PT30S" or like: 15s, 1h, 3m30s
 alone_delay = "0s"
 #Called when the bot was alone and a client joins his channel. Delay can be specified.
-onparty = "!pm channel [B]Bᴀʀᴀʏᴇ Pᴀᴋʜsʜ Mᴜsɪᴄ Aᴢ Dᴀsᴛᴏᴏʀ [color=red]!ytp[/color] Esᴛᴇғᴀᴅᴇ Kᴏɴɪᴅ![/B] [color=black]→ [B]Bᴀʀᴀʏᴇ Rᴀʜɴᴀᴍᴀʏᴇ Bɪsʜᴛᴀʀ Dᴀsᴛᴏᴏʀ [color=green]!bothelp[/color] Rᴀ Bᴇᴢᴀʀɪᴅ![/B][/color]"
+onparty = "!mgwelcome"
 #Specifies how long the bot has to be alone until the 'onalone' event gets fired.
 #You can specify the time in the ISO-8601 format "PT30S" or like: 15s, 1h, 3m30s
 party_delay = "2s"
 #Called when a new song starts.
-onsongstart = "!pm !info"
+onsongstart = ""
 
 [configs]
 #Path to a folder where the configuration files for each bot template will be stored.
