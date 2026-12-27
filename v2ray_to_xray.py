@@ -38,8 +38,7 @@ def stream(net, sec, p, addr):
             'path': [path], 'headers': {'Host': [h for h in host.split(',') if h]}}}}
     sec = (sec or 'none').lower()
     if sec == 'tls':
-        tls = {'serverName': p.get('sni') or p.get('peer') or host or addr,
-               'allowInsecure': p.get('allowInsecure', p.get('insecure', '0')) in ('1', 'true')}
+        tls = {'serverName': p.get('sni') or p.get('peer') or host or addr}  # allowInsecure was removed from Xray
         if p.get('fp'): tls['fingerprint'] = p['fp']
         if p.get('alpn'): tls['alpn'] = p['alpn'].split(',')
         ss['security'] = 'tls'; ss['tlsSettings'] = tls
@@ -60,22 +59,23 @@ def parse(link):
         p = {'host': j.get('host', ''), 'path': j.get('path', ''), 'sni': j.get('sni', ''),
              'alpn': j.get('alpn', ''), 'fp': j.get('fp', ''), 'headerType': j.get('type', '')}
         sec = 'tls' if j.get('tls') in ('tls', True, '1') else 'none'
-        out = {'protocol': 'vmess', 'settings': {'vnext': [{'address': addr, 'port': port, 'users': [
-            {'id': j['id'], 'alterId': int(j.get('aid', 0) or 0), 'security': j.get('scy') or 'auto'}]}]},
-            'streamSettings': stream(j.get('net', 'tcp'), sec, p, addr)}
+        out = {'protocol': 'vmess', 'settings': {'address': addr, 'port': port, 'id': j['id'],
+                                                 'security': j.get('scy') or 'auto'},
+               'streamSettings': stream(j.get('net', 'tcp'), sec, p, addr)}
     else:
         u = urlsplit(link)
         p = q(u.query)
         if sch in ('vless', 'trojan'):
             addr, port = u.hostname, u.port
             if sch == 'vless':
-                user = {'id': unquote(u.username), 'encryption': p.get('encryption', 'none')}
+                user = {'address': addr, 'port': port, 'id': unquote(u.username),
+                        'encryption': p.get('encryption') or 'none'}
                 if p.get('flow'): user['flow'] = p['flow']
-                out = {'protocol': 'vless', 'settings': {'vnext': [{'address': addr, 'port': port, 'users': [user]}]},
+                out = {'protocol': 'vless', 'settings': user,
                        'streamSettings': stream(p.get('type', 'tcp'), p.get('security', 'none'), p, addr)}
             else:
-                out = {'protocol': 'trojan', 'settings': {'servers': [{'address': addr, 'port': port,
-                       'password': unquote(u.username)}]},
+                out = {'protocol': 'trojan', 'settings': {'address': addr, 'port': port,
+                       'password': unquote(u.username)},
                        'streamSettings': stream(p.get('type', 'tcp'), p.get('security', 'tls'), p, addr)}
         elif sch == 'ss':
             rest = link[5:].split('#')[0].split('?')[0]
@@ -87,8 +87,8 @@ def parse(link):
                 cred, hp = b64d(rest).rsplit('@', 1)
             method, pw = cred.split(':', 1)
             addr, port = hp.rsplit(':', 1)
-            out = {'protocol': 'shadowsocks', 'settings': {'servers': [{'address': addr, 'port': int(port),
-                   'method': method, 'password': pw}]}}
+            out = {'protocol': 'shadowsocks', 'settings': {'address': addr, 'port': int(port),
+                   'method': method, 'password': pw}}
         else:
             sys.exit('Unsupported link type: ' + sch)
     out['tag'] = 'proxy'
