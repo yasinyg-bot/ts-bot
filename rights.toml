@@ -1,10 +1,6 @@
-# Owner: Full permissions
-[[rule]]
-uid = "XRNZPIcjTLICH3hEKLiBqNBmzyo="
-"+" = [ "*" ]
-
 # Rank 66 and 60: Full permissions
 [[rule]]
+uid = "XRNZPIcjTLICH3hEKLiBqNBmzyo="
 groupid = [ 66, 60 ]
 "+" = [ "*", "cmd.ytp" ]
 
