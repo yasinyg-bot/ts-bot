@@ -181,8 +181,9 @@ jobs:
           fi
           [ -s panel_url.txt ] || { echo "no panel url"; exit 0; }
           URL=$(cat panel_url.txt)
-          for i in 1 2 3; do
-            R=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' -X POST "$PANEL_UPDATE_URL" \
+          # try direct, then through V2Ray (if it is running), then direct again
+          for PROXY in "" "http://127.0.0.1:10809" ""; do
+            R=$(curl -sS -m 20 ${PROXY:+-x "$PROXY"} -o /dev/null -w '%{http_code}' -X POST "$PANEL_UPDATE_URL" \
               --data-urlencode "url=$URL" --data-urlencode "key=$PANEL_KEY" || true)
             echo "host response code: $R"
             [ "$R" = "200" ] && break
