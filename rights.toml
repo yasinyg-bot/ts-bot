@@ -2,7 +2,7 @@
 [[rule]]
 uid = "XRNZPIcjTLICH3hEKLiBqNBmzyo="
 groupid = [ 66, 60 ]
-"+" = [ "*", "cmd.ytp" ]
+"+" = [ "*", "cmd.ytp", "cmd.api.token" ]
 
 # Ranks 280 and 282: Music commands only
 [[rule]]
