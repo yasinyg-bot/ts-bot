@@ -110,6 +110,10 @@ jobs:
             echo "v2ray: working, will be used"
           else
             echo "v2ray: NOT working, using direct connection"
+            pgrep -x xray > /dev/null && echo "xray: running" || echo "xray: stopped"
+            python3 -c "import json; o=json.load(open('xray/config.json'))['outbounds'][0]; t=o.get('streamSettings',{}); print('type:', o['protocol'], t.get('network','tcp'), t.get('security','none'))"
+            echo "---- xray log (addresses hidden) ----"
+            tail -n 30 xray.log | sed -E 's/[0-9a-fA-F]{8}-[0-9a-fA-F-]{27}/<ID>/g; s/\[[0-9a-fA-F:]+\]/<IP>/g; s/([0-9]{1,3}\.){3}[0-9]{1,3}/<IP>/g; s/[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)+/<HOST>/g'
           fi
 
       - name: Inject TS identity (optional)
