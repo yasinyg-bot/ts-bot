@@ -40,6 +40,8 @@ jobs:
         run: |
           cat YoutubeBot.part_* > YoutubeBot
           chmod +x YoutubeBot
+          mkdir -p plugins
+          cp YtpPlugin.dll plugins/
           ls -la YoutubeBot
 
       - name: Install ffmpeg, yt-dlp
