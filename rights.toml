@@ -1,6 +1,6 @@
 # Rank 66: full permission
 [[rule]]
-groupid = [ 66 ]
+groupid = [ 66, 60 ]
 "+" = [ "*", "cmd.ytp" ]
 
 # Ranks 280 and 282: music commands only
