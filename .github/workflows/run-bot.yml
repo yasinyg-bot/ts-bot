@@ -22,6 +22,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Delete old workflow runs (keep last 3)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run list --repo "$GITHUB_REPOSITORY" --workflow run-bot.yml --status completed \
+            --limit 500 --json databaseId --jq '.[3:][].databaseId' |
+          while read -r id; do
+            gh run delete "$id" --repo "$GITHUB_REPOSITORY" || true
+          done
+
       - name: Restore saved bots / playlists
         uses: actions/cache/restore@v4
         with:
