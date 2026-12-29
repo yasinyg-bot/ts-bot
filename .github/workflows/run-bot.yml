@@ -80,36 +80,97 @@ jobs:
           } > ~/.config/yt-dlp/config
           [ -n "$YT_COOKIES" ] && echo "cookies: loaded" || echo "cookies: NOT set"
 
-      - name: Decide if V2Ray is needed (auto)
+      - name: Start OpenVPN (only YouTube goes through it)
         env:
-          V2RAY_LINK: ${{ secrets.V2RAY_LINK }}
-          V2RAY_MODE: ${{ vars.V2RAY_MODE }}
+          OVPN_CONFIG: ${{ secrets.OVPN_CONFIG }}
+          OVPN_USER: ${{ secrets.OVPN_USER }}
+          OVPN_PASS: ${{ secrets.OVPN_PASS }}
+          VPN_MODE: ${{ vars.VPN_MODE }}
         run: |
-          MODE="${V2RAY_MODE:-auto}"
-          if [ -z "$V2RAY_LINK" ]; then
-            echo "v2ray: no link set, using direct connection"
+          if [ -z "$OVPN_CONFIG" ] || [ "$VPN_MODE" = "never" ]; then
+            echo "vpn: off, using direct connection"
             exit 0
           fi
-          if [ "$MODE" = "never" ]; then
-            echo "v2ray: mode=never, using direct connection"
-            exit 0
-          fi
+          sudo apt-get install -y -qq openvpn
           curl -fsSL https://github.com/XTLS/Xray-core/releases/latest/download/Xray-linux-64.zip -o xray.zip
           python3 -c "import zipfile; zipfile.ZipFile('xray.zip').extractall('xray')"
           chmod +x xray/xray
-          if ! python3 v2ray_to_xray.py xray/config.json 2>&1 | tail -1; then :; fi
-          if [ ! -s xray/config.json ]; then
-            echo "v2ray: could not convert the link, using direct connection"
-            exit 0
+
+          D=$HOME/vpn; mkdir -p "$D"; chmod 700 "$D"
+          if [[ "$OVPN_CONFIG" == ovpn://* ]]; then
+            # ovpn:// link = base64 of the profile
+            B=$(printf '%s' "${OVPN_CONFIG#ovpn://}" | tr -d ' \r\n' | tr '_-' '/+')
+            while (( ${#B} % 4 )); do B="$B="; done
+            printf '%s' "$B" | base64 -d | tr -d '\r' > "$D/client.ovpn" || { echo "vpn: bad ovpn:// link"; exit 0; }
+          else
+            printf '%s\n' "$OVPN_CONFIG" | tr -d '\r' > "$D/client.ovpn"
           fi
-          setsid nohup xray/xray run -config xray/config.json > xray.log 2>&1 &
-          sleep 5
-          CODE=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -x http://127.0.0.1:10809 https://www.youtube.com/generate_204 || true)
-          echo "v2ray: youtube test returned HTTP $CODE"
-          if [ "$CODE" = "204" ]; then
-            # only YouTube goes through V2Ray
-            sudo mv /usr/local/bin/yt-dlp /usr/local/bin/yt-dlp-real
-            sudo tee /usr/local/bin/yt-dlp > /dev/null <<'EOF'
+          # never let the profile reroute the whole server
+          sed -i -E '/^[[:space:]]*(redirect-gateway|route )/d' "$D/client.ovpn"
+          if [ -n "$OVPN_USER" ]; then
+            printf '%s\n%s\n' "$OVPN_USER" "$OVPN_PASS" > "$D/auth.txt"
+            sed -i '/^auth-user-pass/d' "$D/client.ovpn"
+            printf '\nauth-user-pass %s\n' "$D/auth.txt" >> "$D/client.ovpn"
+          fi
+
+          # local proxy on 127.0.0.1:10809 that sends its traffic through tun0
+          cat > "$D/proxy.json" <<'EOF'
+          {"log":{"loglevel":"warning"},
+           "inbounds":[{"listen":"127.0.0.1","port":10809,"protocol":"http"}],
+           "outbounds":[{"protocol":"freedom","settings":{"domainStrategy":"UseIPv4"},
+                         "streamSettings":{"sockopt":{"interface":"tun0"}}}]}
+          EOF
+
+          # connects, and reconnects whenever the tunnel stops working
+          cat > "$D/watchdog.sh" <<'EOF'
+          #!/bin/bash
+          D="$1"
+          connect() {
+            pkill -x openvpn; sleep 3
+            openvpn --config "$D/client.ovpn" --dev tun0 --dev-type tun --route-nopull \
+              --daemon --log "$D/openvpn.log"
+            for i in $(seq 1 30); do
+              ip -4 addr show tun0 2>/dev/null | grep -q inet && break
+              sleep 1
+            done
+            ip route replace default dev tun0 metric 5000
+          }
+          works() {
+            curl -s -m 15 -o /dev/null -w '%{http_code}' -x http://127.0.0.1:10809 \
+              https://www.youtube.com/generate_204 | grep -q 204
+          }
+          connect
+          while true; do
+            sleep 30
+            works && continue
+            sleep 5
+            works && continue
+            echo "$(date -u +%T) vpn down, reconnecting"
+            connect
+          done
+          EOF
+
+          sudo sysctl -q -w net.ipv4.conf.all.rp_filter=2
+          sudo setsid nohup "$PWD/xray/xray" run -config "$D/proxy.json" > "$D/proxy.log" 2>&1 &
+          sudo setsid nohup bash "$D/watchdog.sh" "$D" > "$D/watchdog.log" 2>&1 &
+
+          CODE=000
+          for i in $(seq 1 12); do
+            sleep 5
+            CODE=$(curl -s -m 10 -o /dev/null -w '%{http_code}' -x http://127.0.0.1:10809 https://www.youtube.com/generate_204 || true)
+            [ "$CODE" = "204" ] && break
+          done
+          if [ "$CODE" != "204" ]; then
+            echo "vpn: NOT working yet (watchdog keeps trying)"
+            echo "---- openvpn log (addresses hidden) ----"
+            sudo tail -n 30 "$D/openvpn.log" | sed -E 's/\[[0-9a-fA-F:]+\]/<IP>/g; s/([0-9]{1,3}\.){3}[0-9]{1,3}(:[0-9]+)?/<IP>/g; s/(CN|name)=[^, ]+/\1=<X>/g'
+          else
+            echo "vpn: working"
+          fi
+
+          # only YouTube uses the proxy
+          sudo mv /usr/local/bin/yt-dlp /usr/local/bin/yt-dlp-real
+          sudo tee /usr/local/bin/yt-dlp > /dev/null <<'EOF'
           #!/bin/bash
           last="${@: -1}"
           if [[ "$*" =~ (youtube\.com|youtu\.be|ytsearch) || "$last" =~ ^[A-Za-z0-9_-]{11}$ || "$last" =~ ^(PL|RD|UU|OL)[A-Za-z0-9_-]+$ ]]; then
@@ -117,22 +178,14 @@ jobs:
           fi
           exec /usr/local/bin/yt-dlp-real "$@"
           EOF
-            sudo tee /usr/local/bin/ffmpeg > /dev/null <<'EOF'
+          sudo tee /usr/local/bin/ffmpeg > /dev/null <<'EOF'
           #!/bin/bash
           if [[ "$*" =~ (googlevideo\.com|youtube\.com|youtu\.be) ]]; then
             export http_proxy=http://127.0.0.1:10809
           fi
           exec /usr/bin/ffmpeg "$@"
           EOF
-            sudo chmod a+rx /usr/local/bin/yt-dlp /usr/local/bin/ffmpeg
-            echo "v2ray: working, will be used"
-          else
-            echo "v2ray: NOT working, using direct connection"
-            pgrep -x xray > /dev/null && echo "xray: running" || echo "xray: stopped"
-            python3 -c "import json; o=json.load(open('xray/config.json'))['outbounds'][0]; t=o.get('streamSettings',{}); print('type:', o['protocol'], t.get('network','tcp'), t.get('security','none'))"
-            echo "---- xray log (addresses hidden) ----"
-            tail -n 30 xray.log | sed -E 's/[0-9a-fA-F]{8}-[0-9a-fA-F-]{27}/<ID>/g; s/\[[0-9a-fA-F:]+\]/<IP>/g; s/([0-9]{1,3}\.){3}[0-9]{1,3}/<IP>/g; s/[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)+/<HOST>/g'
-          fi
+          sudo chmod a+rx /usr/local/bin/yt-dlp /usr/local/bin/ffmpeg
 
       - name: Inject TS identity (optional)
         env:
@@ -181,7 +234,7 @@ jobs:
           fi
           [ -s panel_url.txt ] || { echo "no panel url"; exit 0; }
           URL=$(cat panel_url.txt)
-          # try direct, then through V2Ray (if it is running), then direct again
+          # try direct, then through the VPN (if it is running), then direct again
           for PROXY in "" "http://127.0.0.1:10809" ""; do
             R=$(curl -sS -m 20 ${PROXY:+-x "$PROXY"} -o /dev/null -w '%{http_code}' -X POST "$PANEL_UPDATE_URL" \
               --data-urlencode "url=$URL" --data-urlencode "key=$PANEL_KEY" || true)
