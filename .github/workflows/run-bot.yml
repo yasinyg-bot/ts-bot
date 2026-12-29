@@ -125,6 +125,7 @@ jobs:
           cat > "$D/watchdog.sh" <<'EOF'
           #!/bin/bash
           D="$1"
+          BOT_TOML="$2"
           connect() {
             pkill -x openvpn; sleep 3
             openvpn --config "$D/client.ovpn" --dev tun0 --dev-type tun --route-nopull \
@@ -134,6 +135,14 @@ jobs:
               sleep 1
             done
             ip route replace default dev tun0 metric 5000
+            # send the TeamSpeak connection through the VPN too
+            TS=$(sed -nE 's/^address[[:space:]]*=[[:space:]]*"([^":]+).*/\1/p' "$BOT_TOML" | head -1)
+            IP=$(getent ahostsv4 "$TS" | awk 'NR==1{print $1}')
+            # (never for the VPN server itself, that would loop)
+            if [ -n "$IP" ] && ! grep -qE "^remote[[:space:]]+$IP([[:space:]]|$)" "$D/client.ovpn"; then
+              ip route replace "$IP/32" dev tun0
+              echo "teamspeak: routed through vpn"
+            fi
           }
           works() {
             curl -s -m 15 -o /dev/null -w '%{http_code}' -x http://127.0.0.1:10809 \
@@ -152,7 +161,7 @@ jobs:
 
           sudo sysctl -q -w net.ipv4.conf.all.rp_filter=2
           sudo setsid nohup "$PWD/xray/xray" run -config "$D/proxy.json" > "$D/proxy.log" 2>&1 &
-          sudo setsid nohup bash "$D/watchdog.sh" "$D" > "$D/watchdog.log" 2>&1 &
+          sudo setsid nohup bash "$D/watchdog.sh" "$D" "$GITHUB_WORKSPACE/bots/default/bot.toml" > "$D/watchdog.log" 2>&1 &
 
           CODE=000
           for i in $(seq 1 12); do
@@ -166,6 +175,7 @@ jobs:
             sudo tail -n 30 "$D/openvpn.log" | sed -E 's/\[[0-9a-fA-F:]+\]/<IP>/g; s/([0-9]{1,3}\.){3}[0-9]{1,3}(:[0-9]+)?/<IP>/g; s/(CN|name)=[^, ]+/\1=<X>/g'
           else
             echo "vpn: working"
+            sudo grep -m1 '^teamspeak:' "$D/watchdog.log" || echo "teamspeak: NOT routed through vpn"
           fi
 
           # only YouTube uses the proxy
